@@ -605,7 +605,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Admin routes
+  // Admin routes - SECURE BOOTSTRAP: Only for initial admin setup
+  app.post('/api/admin/make-self-admin', isAuthenticated, async (req: any, res) => {
+    try {
+      // Security check: Only allow in development or with valid bootstrap token
+      const isDevelopment = process.env.NODE_ENV === 'development';
+      const secret = process.env.ADMIN_BOOTSTRAP_SECRET;
+      const header = req.headers['x-admin-bootstrap'];
+      const hasValidToken = typeof secret === 'string' && secret.length > 0 && 
+                           typeof header === 'string' && header === secret;
+      
+      if (!isDevelopment && !hasValidToken) {
+        return res.status(403).json({ message: "Admin bootstrap not allowed in production without valid token" });
+      }
+
+      const userId = req.user.claims.sub;
+      const userEmail = req.user.claims.email;
+      
+      if (!userId || !userEmail) {
+        return res.status(400).json({ message: "User claims incomplete" });
+      }
+
+      // Get current user and update their admin status
+      const currentUser = await storage.getUser(userId);
+      if (!currentUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const updatedUser = await storage.updateUserAdminStatus(userEmail, true);
+      if (!updatedUser) {
+        return res.status(500).json({ message: "Failed to update admin status" });
+      }
+
+      console.log(`[SECURITY] Admin bootstrap used: ${userEmail} granted admin access`);
+      
+      res.json({ 
+        message: "Successfully granted admin access",
+        email: updatedUser.email,
+        isAdmin: updatedUser.isAdmin
+      });
+    } catch (error) {
+      console.error("Error granting admin access:", error);
+      res.status(500).json({ message: "Failed to grant admin access" });
+    }
+  });
+
   app.get('/api/admin/stats', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
