@@ -374,4 +374,35 @@
     box-shadow: 0 0 35px hsl(var(--led-primary) / calc(1.0 * var(--led-brightness-opacity, 1))), 0 0 12px hsl(var(--led-primary) / calc(0.8 * var(--led-brightness-opacity, 1)));
     border-color: hsl(var(--led-primary) / calc(1.0 * var(--led-brightness-opacity, 1)));
   }
+
+  /* Fade Logo Effect */
+  .fade-logo {
+    opacity: 0.9;
+    filter: brightness(1.05) contrast(0.95);
+    transition: all 0.3s ease;
+    position: relative;
+  }
+
+  .fade-logo::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: radial-gradient(circle at center, transparent 45%, rgba(0, 0, 0, 0.25) 100%);
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    opacity: 0.8;
+    z-index: 1;
+  }
+
+  .fade-logo:hover {
+    opacity: 1;
+    filter: brightness(1.1) contrast(1);
+  }
+
+  .fade-logo:hover::after {
+    opacity: 0.6;
+  }
 }

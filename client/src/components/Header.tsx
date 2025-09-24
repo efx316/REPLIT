@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Link, useLocation } from "wouter";
 import { 
-  Bolt, 
   Search, 
   ShoppingCart, 
   User as UserIcon, 
@@ -60,8 +59,12 @@ export default function Header() {
           {/* Logo and Company Name */}
           <Link href="/">
             <div className="flex items-center space-x-3 hover:opacity-80 transition-opacity cursor-pointer">
-              <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center glow-effect">
-                <Bolt className="text-primary-foreground text-xl" />
+              <div className="w-12 h-12 relative overflow-hidden rounded-lg glow-effect fade-logo">
+                <img 
+                  src="/handlogo.png" 
+                  alt="Electronic FX Logo" 
+                  className="w-full h-full object-cover"
+                />
               </div>
               <div>
                 <h1 className="text-xl font-bold text-foreground">Electronic FX</h1>
