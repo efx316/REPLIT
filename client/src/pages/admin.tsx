@@ -80,8 +80,62 @@ export default function Admin() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("overview");
 
-  // Redirect if not admin
-  if (!user?.isAdmin) {
+  // Admin bootstrap mutation for development
+  const adminBootstrapMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch('/api/admin/make-self-admin', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+      });
+      
+      if (!response.ok) {
+        let error;
+        try {
+          error = await response.json();
+        } catch {
+          error = { message: `HTTP ${response.status}: ${response.statusText}` };
+        }
+        
+        // Handle unauthorized like other mutations
+        if (response.status === 401 || response.status === 403) {
+          toast({
+            title: "Unauthorized",
+            description: "You are logged out. Logging in again...",
+            variant: "destructive",
+          });
+          setTimeout(() => {
+            window.location.href = "/api/login";
+          }, 500);
+          throw new Error("Unauthorized");
+        }
+        
+        throw new Error(error.message || 'Failed to grant admin access');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Admin access granted! Updating...",
+      });
+      // Refetch user data instead of full page reload
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to grant admin access",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Redirect if not admin  
+  if (!(user as any)?.isAdmin) {
     return (
       <div className="min-h-screen bg-background">
         <Header />
@@ -90,9 +144,25 @@ export default function Admin() {
             <CardContent>
               <Shield className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
               <h3 className="text-xl font-semibold mb-2">Access Denied</h3>
-              <p className="text-muted-foreground">
+              <p className="text-muted-foreground mb-4">
                 You don't have permission to access the admin panel.
               </p>
+              
+              {/* Development admin bootstrap button - only show in dev */}
+              {import.meta.env.DEV && (
+                <div className="mt-6">
+                  <Button 
+                    onClick={() => adminBootstrapMutation.mutate()}
+                    disabled={adminBootstrapMutation.isPending}
+                    className="bg-orange-500 hover:bg-orange-600"
+                  >
+                    {adminBootstrapMutation.isPending ? "Granting Admin Access..." : "Make Me Admin (Dev Only)"}
+                  </Button>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    This button only works in development mode
+                  </p>
+                </div>
+              )}
             </CardContent>
           </Card>
         </main>
