@@ -31,6 +31,7 @@ export interface IStorage {
   // User operations (mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  updateUserAdminStatus(email: string, isAdmin: boolean): Promise<User | undefined>;
   
   // Category operations
   getCategories(): Promise<Category[]>;
@@ -96,6 +97,15 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return user;
+  }
+
+  async updateUserAdminStatus(email: string, isAdmin: boolean): Promise<User | undefined> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({ isAdmin, updatedAt: new Date() })
+      .where(eq(users.email, email))
+      .returning();
+    return updatedUser;
   }
 
   // Category operations
