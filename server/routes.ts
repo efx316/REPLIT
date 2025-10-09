@@ -138,6 +138,95 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Bulk update products
+  app.post('/api/products/bulk-update', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user?.isAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { productIds, updates } = req.body;
+      
+      if (!productIds || !Array.isArray(productIds) || productIds.length === 0) {
+        return res.status(400).json({ message: "Invalid product IDs" });
+      }
+
+      if (!updates || typeof updates !== 'object') {
+        return res.status(400).json({ message: "Invalid updates data" });
+      }
+
+      let successCount = 0;
+      const errors: string[] = [];
+
+      for (const productId of productIds) {
+        try {
+          const product = await storage.getProduct(productId);
+          if (!product) {
+            errors.push(`Product ${productId} not found`);
+            continue;
+          }
+
+          const updateData: any = {};
+
+          // Handle category update
+          if (updates.categoryId) {
+            updateData.categoryId = updates.categoryId;
+          }
+
+          // Handle active status update
+          if (typeof updates.isActive === 'boolean') {
+            updateData.isActive = updates.isActive;
+          }
+
+          // Handle price adjustment
+          if (updates.priceAdjustment) {
+            const currentPrice = parseFloat(product.price);
+            const { value, type } = updates.priceAdjustment;
+            
+            // Ensure value is a valid number
+            const adjustmentValue = Number(value);
+            if (!Number.isFinite(adjustmentValue)) {
+              errors.push(`Invalid price adjustment value for product ${productId}`);
+              continue;
+            }
+            
+            let newPrice = currentPrice;
+            if (type === 'percentage') {
+              newPrice = currentPrice * (1 + adjustmentValue / 100);
+            } else if (type === 'fixed') {
+              newPrice = currentPrice + adjustmentValue;
+            }
+            
+            // Ensure price doesn't go negative
+            if (newPrice < 0) {
+              errors.push(`Price adjustment for product ${productId} would result in negative price`);
+              continue;
+            }
+            
+            updateData.price = newPrice.toFixed(2);
+          }
+
+          await storage.updateProduct(productId, updateData);
+          successCount++;
+        } catch (error) {
+          console.error(`Error updating product ${productId}:`, error);
+          errors.push(`Failed to update product ${productId}`);
+        }
+      }
+
+      res.json({
+        success: true,
+        updated: successCount,
+        failed: errors.length,
+        errors: errors.slice(0, 10) // Limit errors to first 10
+      });
+    } catch (error) {
+      console.error("Error bulk updating products:", error);
+      res.status(500).json({ message: "Failed to bulk update products" });
+    }
+  });
+
   // Products Import from CSV
   app.post('/api/products/import', isAuthenticated, async (req: any, res) => {
     try {

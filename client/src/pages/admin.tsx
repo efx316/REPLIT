@@ -75,6 +75,13 @@ interface ProductFormProps {
   product?: Product | null;
 }
 
+interface BulkEditFormProps {
+  categories: Category[];
+  selectedProductIds: string[];
+  onClose: () => void;
+  onSuccess: () => void;
+}
+
 export default function Admin() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -338,6 +345,8 @@ function ProductsTab() {
   const { toast } = useToast();
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [selectedProducts, setSelectedProducts] = useState<Set<string>>(new Set());
+  const [showBulkEdit, setShowBulkEdit] = useState(false);
 
   const { data: products = [] } = useQuery<Product[]>({
     queryKey: ["/api/products"],
@@ -349,17 +358,54 @@ function ProductsTab() {
     retry: false,
   });
 
+  const toggleProductSelection = (productId: string) => {
+    setSelectedProducts(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(productId)) {
+        newSet.delete(productId);
+      } else {
+        newSet.add(productId);
+      }
+      return newSet;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedProducts.size === products.length) {
+      setSelectedProducts(new Set());
+    } else {
+      setSelectedProducts(new Set(products.map(p => p.id)));
+    }
+  };
+
+  const clearSelection = () => {
+    setSelectedProducts(new Set());
+    setShowBulkEdit(false);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold">Products Management</h2>
-        <Button 
-          onClick={() => setShowAddForm(true)}
-          data-testid="add-product-button"
-        >
-          <Plus className="mr-2" size={16} />
-          Add Product
-        </Button>
+        <div className="flex gap-2">
+          {selectedProducts.size > 0 && (
+            <Button 
+              onClick={() => setShowBulkEdit(true)}
+              variant="secondary"
+              data-testid="bulk-edit-button"
+            >
+              <Edit className="mr-2" size={16} />
+              Bulk Edit ({selectedProducts.size})
+            </Button>
+          )}
+          <Button 
+            onClick={() => setShowAddForm(true)}
+            data-testid="add-product-button"
+          >
+            <Plus className="mr-2" size={16} />
+            Add Product
+          </Button>
+        </div>
       </div>
 
       {showAddForm && (
@@ -373,21 +419,79 @@ function ProductsTab() {
         />
       )}
 
+      {editingProduct && (
+        <ProductForm 
+          categories={categories}
+          product={editingProduct}
+          onClose={() => setEditingProduct(null)}
+          onSuccess={() => {
+            setEditingProduct(null);
+            queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+          }}
+        />
+      )}
+
+      {showBulkEdit && (
+        <BulkEditForm
+          categories={categories}
+          selectedProductIds={Array.from(selectedProducts)}
+          onClose={clearSelection}
+          onSuccess={() => {
+            clearSelection();
+            queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+          }}
+        />
+      )}
+
+      {products.length > 0 && (
+        <div className="flex items-center gap-2 p-3 bg-muted rounded-lg">
+          <input
+            type="checkbox"
+            checked={selectedProducts.size === products.length && products.length > 0}
+            onChange={toggleSelectAll}
+            className="w-4 h-4 cursor-pointer"
+            data-testid="select-all-checkbox"
+          />
+          <label className="text-sm font-medium cursor-pointer" onClick={toggleSelectAll}>
+            Select All ({products.length} products)
+          </label>
+          {selectedProducts.size > 0 && (
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={clearSelection}
+              className="ml-auto"
+            >
+              Clear Selection
+            </Button>
+          )}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {products.map((product) => (
-          <Card key={product.id} className="led-border">
+          <Card key={product.id} className={`led-border ${selectedProducts.has(product.id) ? 'ring-2 ring-primary' : ''}`}>
             <CardContent className="p-4">
               <div className="flex justify-between items-start mb-3">
-                <div className="flex-1">
-                  <h3 className="font-semibold mb-1" data-testid={`product-name-${product.id}`}>
-                    {product.name}
-                  </h3>
-                  <p className="text-sm text-muted-foreground mb-2">
-                    SKU: {product.sku}
-                  </p>
-                  <p className="text-lg font-bold text-primary">
-                    ${product.price}
-                  </p>
+                <div className="flex items-start gap-2 flex-1">
+                  <input
+                    type="checkbox"
+                    checked={selectedProducts.has(product.id)}
+                    onChange={() => toggleProductSelection(product.id)}
+                    className="mt-1 w-4 h-4 cursor-pointer"
+                    data-testid={`select-product-${product.id}`}
+                  />
+                  <div className="flex-1">
+                    <h3 className="font-semibold mb-1" data-testid={`product-name-${product.id}`}>
+                      {product.name}
+                    </h3>
+                    <p className="text-sm text-muted-foreground mb-2">
+                      SKU: {product.sku}
+                    </p>
+                    <p className="text-lg font-bold text-primary">
+                      ${product.price}
+                    </p>
+                  </div>
                 </div>
                 <div className="flex gap-1">
                   <Button 
@@ -781,6 +885,182 @@ function ProductForm({ categories, onClose, onSuccess, product = null }: Product
               data-testid="save-product-button"
             >
               {createProductMutation.isPending ? "Saving..." : (product ? "Update Product" : "Create Product")}
+            </Button>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function BulkEditForm({ categories, selectedProductIds, onClose, onSuccess }: BulkEditFormProps) {
+  const { toast } = useToast();
+  const [formData, setFormData] = useState({
+    categoryId: "",
+    isActive: "",
+    priceAdjustment: "",
+    priceAdjustmentType: "percentage" as "percentage" | "fixed"
+  });
+
+  const bulkUpdateMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest("POST", "/api/products/bulk-update", {
+        productIds: selectedProductIds,
+        updates: data
+      });
+      return await response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: `Successfully updated ${selectedProductIds.length} products`,
+      });
+      onSuccess();
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to update products",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    const updates: any = {};
+    
+    if (formData.categoryId) {
+      updates.categoryId = formData.categoryId;
+    }
+    
+    if (formData.isActive !== "") {
+      updates.isActive = formData.isActive === "true";
+    }
+    
+    if (formData.priceAdjustment) {
+      updates.priceAdjustment = {
+        value: parseFloat(formData.priceAdjustment),
+        type: formData.priceAdjustmentType
+      };
+    }
+    
+    if (Object.keys(updates).length === 0) {
+      toast({
+        title: "No Changes",
+        description: "Please select at least one field to update",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    bulkUpdateMutation.mutate(updates);
+  };
+
+  return (
+    <Card className="led-border">
+      <CardHeader>
+        <CardTitle>Bulk Edit Products ({selectedProductIds.length} selected)</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="bg-muted p-4 rounded-lg">
+            <p className="text-sm text-muted-foreground">
+              Only fill in the fields you want to update. Empty fields will not be changed.
+            </p>
+          </div>
+
+          <div>
+            <Label htmlFor="bulk-category">Change Category</Label>
+            <Select 
+              value={formData.categoryId} 
+              onValueChange={(value) => setFormData(prev => ({ ...prev, categoryId: value }))}
+            >
+              <SelectTrigger id="bulk-category" data-testid="bulk-category-select">
+                <SelectValue placeholder="Keep current categories" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Keep current categories</SelectItem>
+                {categories.map((category) => (
+                  <SelectItem key={category.id} value={category.id}>
+                    {category.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="bulk-active">Change Active Status</Label>
+            <Select 
+              value={formData.isActive} 
+              onValueChange={(value) => setFormData(prev => ({ ...prev, isActive: value }))}
+            >
+              <SelectTrigger id="bulk-active" data-testid="bulk-active-select">
+                <SelectValue placeholder="Keep current status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Keep current status</SelectItem>
+                <SelectItem value="true">Set to Active</SelectItem>
+                <SelectItem value="false">Set to Inactive</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="bulk-price">Price Adjustment</Label>
+            <div className="flex gap-2">
+              <Input
+                id="bulk-price"
+                type="number"
+                step="0.01"
+                value={formData.priceAdjustment}
+                onChange={(e) => setFormData(prev => ({ ...prev, priceAdjustment: e.target.value }))}
+                placeholder="0.00"
+                data-testid="bulk-price-input"
+              />
+              <Select 
+                value={formData.priceAdjustmentType} 
+                onValueChange={(value: "percentage" | "fixed") => setFormData(prev => ({ ...prev, priceAdjustmentType: value }))}
+              >
+                <SelectTrigger className="w-[180px]" data-testid="bulk-price-type-select">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="percentage">% Change</SelectItem>
+                  <SelectItem value="fixed">$ Amount</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <p className="text-sm text-muted-foreground mt-1">
+              {formData.priceAdjustmentType === "percentage" 
+                ? "Enter positive value to increase, negative to decrease (e.g., 10 for +10%, -5 for -5%)"
+                : "Enter positive value to add, negative to subtract from current price"}
+            </p>
+          </div>
+
+          <div className="flex gap-2">
+            <Button 
+              type="submit" 
+              disabled={bulkUpdateMutation.isPending}
+              data-testid="bulk-save-button"
+            >
+              {bulkUpdateMutation.isPending ? "Updating..." : `Update ${selectedProductIds.length} Products`}
             </Button>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel

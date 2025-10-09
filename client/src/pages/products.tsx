@@ -63,7 +63,7 @@ export default function Products() {
         <div className="mb-8">
           <div className="flex flex-col md:flex-row gap-4 mb-4">
             {/* Search */}
-            <div className="relative flex-1">
+            <div className="relative flex-1 md:max-w-[60%]">
               <Search className="absolute left-3 top-3 text-muted-foreground" size={16} />
               <Input
                 type="search"
@@ -77,7 +77,7 @@ export default function Products() {
 
             {/* Category Filter */}
             <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-              <SelectTrigger className="w-full md:w-48" data-testid="category-filter">
+              <SelectTrigger className="w-full md:flex-1" data-testid="category-filter">
                 <Filter className="mr-2" size={16} />
                 <SelectValue placeholder="All Categories" />
               </SelectTrigger>
