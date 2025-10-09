@@ -168,7 +168,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const description = row["Description"]?.trim();
           const categories = row["Categories"]?.trim();
           const price = parseFloat(row["Price"] || "0");
-          const sellable = row["Sellable"]?.toLowerCase() === "y";
+          // Default to active unless explicitly marked as not sellable
+          const sellableValue = row["Sellable"]?.toLowerCase();
+          const isActive = sellableValue !== "n" && sellableValue !== "no";
 
           // Skip if no name or invalid price
           if (!itemName || price <= 0) {
@@ -227,7 +229,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             sku: sku || undefined,
             price: price.toString(),
             categoryId,
-            isActive: sellable
+            isActive
           };
 
           // Check if product exists by SKU
