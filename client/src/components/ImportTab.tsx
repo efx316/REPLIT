@@ -26,7 +26,7 @@ export default function ImportTab() {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (file.type !== 'text/csv' && !file.name.endsWith('.csv')) {
+    if (!file.name.toLowerCase().endsWith('.csv')) {
       toast({
         title: "Invalid File",
         description: "Please select a CSV file.",
@@ -95,10 +95,8 @@ export default function ImportTab() {
                 products: batch
               });
               
-              console.log(`Batch ${i + 1} response:`, batchResponse);
-              
-              // Unwrap response data properly (apiRequest returns wrapped response)
-              const payload = (batchResponse && batchResponse.data) ? batchResponse.data : batchResponse;
+              // Parse JSON response
+              const payload = await batchResponse.json();
               console.log(`Batch ${i + 1} payload:`, payload);
               
               // Aggregate results (handle undefined values safely)
