@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
+import { ComparisonProvider } from "@/contexts/ComparisonContext";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
@@ -14,7 +15,9 @@ import Checkout from "@/pages/checkout";
 import Orders from "@/pages/orders";
 import Admin from "@/pages/admin";
 import PrivacyPolicy from "@/pages/privacy-policy";
+import ComparePage from "@/pages/compare";
 import LEDTriggerButton from "@/components/LEDTriggerButton";
+import ComparisonBar from "@/components/ComparisonBar";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -30,6 +33,7 @@ function Router() {
       <Route path="/orders" component={Orders} />
       <Route path="/admin" component={Admin} />
       <Route path="/privacy-policy" component={PrivacyPolicy} />
+      <Route path="/compare" component={ComparePage} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -39,12 +43,16 @@ function App() {
   return (
     <div className="dark">
       <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-          {/* LED Controller available on all pages */}
-          <LEDTriggerButton />
-        </TooltipProvider>
+        <ComparisonProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Router />
+            {/* LED Controller available on all pages */}
+            <LEDTriggerButton />
+            {/* Comparison bar shown when products are selected */}
+            <ComparisonBar />
+          </TooltipProvider>
+        </ComparisonProvider>
       </QueryClientProvider>
     </div>
   );

@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { 
@@ -29,9 +30,11 @@ import {
   Phone,
   ArrowLeft,
   Star,
-  Check
+  Check,
+  GitCompare
 } from "lucide-react";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { useComparison } from "@/contexts/ComparisonContext";
 
 // Contact form validation schema
 const contactFormSchema = z.object({
@@ -88,6 +91,7 @@ export default function ProductDetail() {
   const params = useParams();
   const productId = params.id as string;
   const { toast } = useToast();
+  const { addToComparison, removeFromComparison, isInComparison, comparisonProducts } = useComparison();
   
   const [selectedVariantId, setSelectedVariantId] = useState<string>("");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -214,6 +218,42 @@ export default function ProductDetail() {
 
   const handleAddToCart = () => {
     addToCartMutation.mutate();
+  };
+
+  const handleCompareToggle = () => {
+    if (!product) return;
+    
+    const inComparison = isInComparison(product.id);
+    const canAddMore = comparisonProducts.length < 4;
+    
+    if (inComparison) {
+      removeFromComparison(product.id);
+      toast({
+        title: "Removed from Comparison",
+        description: `${product.name} removed from comparison.`,
+      });
+    } else {
+      if (!canAddMore) {
+        toast({
+          title: "Comparison Limit Reached",
+          description: "You can compare up to 4 products at a time.",
+          variant: "destructive",
+        });
+        return;
+      }
+      addToComparison({
+        id: product.id,
+        name: product.name,
+        price: currentVariant?.price || product.price,
+        imageUrl: product.imageUrl,
+        category: product.specifications?.category as string | undefined,
+        specifications: product.specifications,
+      });
+      toast({
+        title: "Added to Comparison",
+        description: `${product.name} added to comparison.`,
+      });
+    }
   };
 
   const handleVariantChange = (variantId: string) => {
@@ -387,18 +427,44 @@ export default function ProductDetail() {
               </div>
             )}
 
-            {/* Add to Cart */}
+            {/* Add to Cart and Compare */}
             <div className="space-y-4">
-              <Button
-                size="lg"
-                onClick={handleAddToCart}
-                disabled={addToCartMutation.isPending}
-                className="w-full glow-effect"
-                data-testid="add-to-cart-button"
-              >
-                <ShoppingCart className="mr-2" size={20} />
-                {addToCartMutation.isPending ? "Adding..." : "Add to Cart"}
-              </Button>
+              <div className="flex gap-2">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      size="lg"
+                      onClick={handleAddToCart}
+                      disabled={addToCartMutation.isPending}
+                      className="flex-1 glow-effect"
+                      data-testid="add-to-cart-button"
+                    >
+                      <ShoppingCart className="mr-2" size={20} />
+                      {addToCartMutation.isPending ? "Adding..." : "Add to Cart"}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Add this product to your cart</p>
+                  </TooltipContent>
+                </Tooltip>
+                
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      size="lg"
+                      variant={product && isInComparison(product.id) ? "default" : "outline"}
+                      onClick={handleCompareToggle}
+                      disabled={!product || (!isInComparison(product.id) && comparisonProducts.length >= 4)}
+                      data-testid="compare-product-button"
+                    >
+                      <GitCompare size={20} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{product && isInComparison(product.id) ? "Remove from comparison" : "Add product to compare"}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
 
               <div className="flex items-center space-x-2 text-sm text-muted-foreground">
                 <Check size={16} className="text-green-600" />

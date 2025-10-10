@@ -4,11 +4,13 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { ShoppingCart, Package, Eye, Plus, ExternalLink } from "lucide-react";
+import { ShoppingCart, Package, Eye, Plus, ExternalLink, GitCompare } from "lucide-react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import ProductDetailModal from "@/components/ProductDetailModal";
+import { useComparison } from "@/contexts/ComparisonContext";
 
 interface Product {
   id: string;
@@ -28,6 +30,10 @@ interface ProductCardProps {
 export default function ProductCard({ product, variant = "grid" }: ProductCardProps) {
   const { toast } = useToast();
   const [showModal, setShowModal] = useState(false);
+  const { addToComparison, removeFromComparison, isInComparison, comparisonProducts } = useComparison();
+
+  const inComparison = isInComparison(product.id);
+  const canAddMore = comparisonProducts.length < 4;
 
   // Add to cart mutation
   const addToCartMutation = useMutation({
@@ -68,6 +74,33 @@ export default function ProductCard({ product, variant = "grid" }: ProductCardPr
     e.preventDefault();
     e.stopPropagation();
     addToCartMutation.mutate();
+  };
+
+  const handleCompareToggle = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    if (inComparison) {
+      removeFromComparison(product.id);
+      toast({
+        title: "Removed from Comparison",
+        description: `${product.name} removed from comparison.`,
+      });
+    } else {
+      if (!canAddMore) {
+        toast({
+          title: "Comparison Limit Reached",
+          description: "You can compare up to 4 products at a time.",
+          variant: "destructive",
+        });
+        return;
+      }
+      addToComparison(product);
+      toast({
+        title: "Added to Comparison",
+        description: `${product.name} added to comparison.`,
+      });
+    }
   };
 
   const isInStock = true; // Stock tracking removed for simplicity
@@ -112,25 +145,55 @@ export default function ProductCard({ product, variant = "grid" }: ProductCardPr
                 ${price.toFixed(2)}
               </p>
               <div className="flex gap-2">
-                <Link href={`/product/${product.id}`}>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    data-testid={`view-product-${product.id}`}
-                  >
-                    <ExternalLink size={14} />
-                  </Button>
-                </Link>
-                <Button
-                  size="sm"
-                  onClick={handleAddToCart}
-                  disabled={addToCartMutation.isPending}
-                  className="glow-effect"
-                  data-testid={`add-to-cart-${product.id}`}
-                >
-                  <ShoppingCart className="mr-1" size={14} />
-                  {addToCartMutation.isPending ? "Adding..." : "Add"}
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant={inComparison ? "default" : "outline"}
+                      size="sm"
+                      onClick={handleCompareToggle}
+                      disabled={!inComparison && !canAddMore}
+                      data-testid={`compare-product-${product.id}`}
+                    >
+                      <GitCompare size={14} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{inComparison ? "Remove from comparison" : "Add product to compare"}</p>
+                  </TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link href={`/product/${product.id}`}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        data-testid={`view-product-${product.id}`}
+                      >
+                        <ExternalLink size={14} />
+                      </Button>
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>View product details</p>
+                  </TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      size="sm"
+                      onClick={handleAddToCart}
+                      disabled={addToCartMutation.isPending}
+                      className="glow-effect"
+                      data-testid={`add-to-cart-${product.id}`}
+                    >
+                      <ShoppingCart className="mr-1" size={14} />
+                      {addToCartMutation.isPending ? "Adding..." : "Add"}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Add to cart</p>
+                  </TooltipContent>
+                </Tooltip>
               </div>
             </div>
           </div>
@@ -183,28 +246,58 @@ export default function ProductCard({ product, variant = "grid" }: ProductCardPr
               ${price.toFixed(2)}
             </p>
             <div className="flex gap-2">
-              <Link href={`/product/${product.id}`}>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  data-testid={`view-product-${product.id}`}
-                >
-                  <ExternalLink size={14} />
-                </Button>
-              </Link>
-              <Button
-                size="sm"
-                onClick={handleAddToCart}
-                disabled={addToCartMutation.isPending}
-                className="glow-effect"
-                data-testid={`add-to-cart-${product.id}`}
-              >
-                {addToCartMutation.isPending ? (
-                  <div className="animate-spin w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full" />
-                ) : (
-                  <Plus size={14} />
-                )}
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant={inComparison ? "default" : "outline"}
+                    size="sm"
+                    onClick={handleCompareToggle}
+                    disabled={!inComparison && !canAddMore}
+                    data-testid={`compare-product-${product.id}`}
+                  >
+                    <GitCompare size={14} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>{inComparison ? "Remove from comparison" : "Add product to compare"}</p>
+                </TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link href={`/product/${product.id}`}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      data-testid={`view-product-${product.id}`}
+                    >
+                      <ExternalLink size={14} />
+                    </Button>
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>View product details</p>
+                </TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="sm"
+                    onClick={handleAddToCart}
+                    disabled={addToCartMutation.isPending}
+                    className="glow-effect"
+                    data-testid={`add-to-cart-${product.id}`}
+                  >
+                    {addToCartMutation.isPending ? (
+                      <div className="animate-spin w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full" />
+                    ) : (
+                      <Plus size={14} />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Add to cart</p>
+                </TooltipContent>
+              </Tooltip>
             </div>
           </div>
         </div>
