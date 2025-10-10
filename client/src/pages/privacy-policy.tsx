@@ -96,7 +96,7 @@ export default function PrivacyPolicy() {
           <CardContent className="p-8" id="privacy-policy-content">
             <div className="header-info">
               <h2 className="text-xl font-semibold mb-2">Electronic FX Pty Ltd</h2>
-              <p className="text-sm">ABN: [Your ABN]</p>
+              <p className="text-sm">ABN: 34 079 142 162</p>
               <p className="text-sm">Unit 13, 17 Indy Court, Carrara QLD 4211</p>
               <p className="text-sm">Phone: (07) 5527 2888</p>
               <p className="text-sm">Email: admin@efx.net.au</p>
