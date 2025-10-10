@@ -13,6 +13,7 @@ import Cart from "@/pages/cart";
 import Checkout from "@/pages/checkout";
 import Orders from "@/pages/orders";
 import Admin from "@/pages/admin";
+import PrivacyPolicy from "@/pages/privacy-policy";
 import LEDTriggerButton from "@/components/LEDTriggerButton";
 
 function Router() {
@@ -28,6 +29,7 @@ function Router() {
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/orders" component={Orders} />
       <Route path="/admin" component={Admin} />
+      <Route path="/privacy-policy" component={PrivacyPolicy} />
       <Route component={NotFound} />
     </Switch>
   );

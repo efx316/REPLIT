@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -38,6 +38,7 @@ export default function Landing() {
   const [email, setEmail] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
   const { toast } = useToast();
+  const currentYear = useMemo(() => new Date().getFullYear(), []);
 
   // Fetch products for featured section
   const { data: products = [] } = useQuery({
@@ -528,6 +529,7 @@ export default function Landing() {
                 <li><a href="#products" className="text-muted-foreground hover:text-primary transition-colors">Products</a></li>
                 <li><a href="#about" className="text-muted-foreground hover:text-primary transition-colors">About Us</a></li>
                 <li><a href="#contact" className="text-muted-foreground hover:text-primary transition-colors">Contact</a></li>
+                <li><Link href="/privacy-policy" className="text-muted-foreground hover:text-primary transition-colors">Privacy Policy</Link></li>
               </ul>
             </div>
 
@@ -555,7 +557,7 @@ export default function Landing() {
 
           <Separator className="my-8" />
           <div className="text-center text-sm text-muted-foreground">
-            <p>&copy; 2024 Electronic FX Pty Ltd. All rights reserved. | Professional LED & Electrical Solutions</p>
+            <p>&copy; {currentYear} Electronic FX Pty Ltd. All rights reserved. | Professional LED & Electrical Solutions</p>
           </div>
         </div>
       </footer>

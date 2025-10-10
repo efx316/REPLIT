@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,7 @@ import {
 export default function Footer() {
   const { toast } = useToast();
   const [email, setEmail] = useState("");
+  const currentYear = useMemo(() => new Date().getFullYear(), []);
 
   // Newsletter subscription
   const newsletterMutation = useMutation({
@@ -202,6 +203,11 @@ export default function Footer() {
                     Shopping Cart
                   </Link>
                 </li>
+                <li>
+                  <Link href="/privacy-policy" className="text-muted-foreground hover:text-primary transition-colors">
+                    Privacy Policy
+                  </Link>
+                </li>
               </ul>
             </div>
 
@@ -269,7 +275,7 @@ export default function Footer() {
           <Separator className="my-8" />
           
           <div className="text-center text-sm text-muted-foreground">
-            <p>&copy; 2024 Electronic FX Pty Ltd. All rights reserved. | Professional LED & Electrical Solutions</p>
+            <p>&copy; {currentYear} Electronic FX Pty Ltd. All rights reserved. | Professional LED & Electrical Solutions</p>
           </div>
         </div>
       </div>
