@@ -432,36 +432,56 @@ export default function ProductDetail() {
               <div className="flex gap-2">
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button
-                      size="lg"
-                      onClick={handleAddToCart}
-                      disabled={addToCartMutation.isPending}
-                      className="flex-1 glow-effect"
-                      data-testid="add-to-cart-button"
+                    <span 
+                      className="inline-flex flex-1"
+                      tabIndex={addToCartMutation.isPending ? 0 : undefined}
+                      aria-disabled={addToCartMutation.isPending ? "true" : undefined}
                     >
-                      <ShoppingCart className="mr-2" size={20} />
-                      {addToCartMutation.isPending ? "Adding..." : "Add to Cart"}
-                    </Button>
+                      <Button
+                        size="lg"
+                        onClick={handleAddToCart}
+                        disabled={addToCartMutation.isPending}
+                        className="w-full glow-effect"
+                        data-testid="add-to-cart-button"
+                        style={addToCartMutation.isPending ? { pointerEvents: 'none' } : undefined}
+                      >
+                        <ShoppingCart className="mr-2" size={20} />
+                        {addToCartMutation.isPending ? "Adding..." : "Add to Cart"}
+                      </Button>
+                    </span>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>Add this product to your cart</p>
+                    <p>{addToCartMutation.isPending ? "Please wait, adding to cart..." : "Add this product to your cart"}</p>
                   </TooltipContent>
                 </Tooltip>
                 
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button
-                      size="lg"
-                      variant={product && isInComparison(product.id) ? "default" : "outline"}
-                      onClick={handleCompareToggle}
-                      disabled={!product || (!isInComparison(product.id) && comparisonProducts.length >= 4)}
-                      data-testid="compare-product-button"
+                    <span 
+                      className="inline-flex"
+                      tabIndex={!product || (!isInComparison(product.id) && comparisonProducts.length >= 4) ? 0 : undefined}
+                      aria-disabled={!product || (!isInComparison(product.id) && comparisonProducts.length >= 4) ? "true" : undefined}
                     >
-                      <GitCompare size={20} />
-                    </Button>
+                      <Button
+                        size="lg"
+                        variant={product && isInComparison(product.id) ? "default" : "outline"}
+                        onClick={handleCompareToggle}
+                        disabled={!product || (!isInComparison(product.id) && comparisonProducts.length >= 4)}
+                        data-testid="compare-product-button"
+                        style={!product || (!isInComparison(product.id) && comparisonProducts.length >= 4) ? { pointerEvents: 'none' } : undefined}
+                      >
+                        <GitCompare size={20} />
+                      </Button>
+                    </span>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>{product && isInComparison(product.id) ? "Remove from comparison" : "Add product to compare"}</p>
+                    <p>
+                      {!product || (!isInComparison(product.id) && comparisonProducts.length >= 4)
+                        ? "Comparison limit reached (max 4 products)"
+                        : product && isInComparison(product.id)
+                        ? "Remove from comparison"
+                        : "Add product to compare"}
+                    </p>
                   </TooltipContent>
                 </Tooltip>
               </div>

@@ -147,18 +147,31 @@ export default function ProductCard({ product, variant = "grid" }: ProductCardPr
               <div className="flex gap-2">
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button
-                      variant={inComparison ? "default" : "outline"}
-                      size="sm"
-                      onClick={handleCompareToggle}
-                      disabled={!inComparison && !canAddMore}
-                      data-testid={`compare-product-${product.id}`}
+                    <span 
+                      className="inline-flex"
+                      tabIndex={!inComparison && !canAddMore ? 0 : undefined}
+                      aria-disabled={!inComparison && !canAddMore ? "true" : undefined}
                     >
-                      <GitCompare size={14} />
-                    </Button>
+                      <Button
+                        variant={inComparison ? "default" : "outline"}
+                        size="sm"
+                        onClick={handleCompareToggle}
+                        disabled={!inComparison && !canAddMore}
+                        data-testid={`compare-product-${product.id}`}
+                        style={!inComparison && !canAddMore ? { pointerEvents: 'none' } : undefined}
+                      >
+                        <GitCompare size={14} />
+                      </Button>
+                    </span>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>{inComparison ? "Remove from comparison" : "Add product to compare"}</p>
+                    <p>
+                      {!inComparison && !canAddMore
+                        ? "Comparison limit reached (max 4)"
+                        : inComparison
+                        ? "Remove from comparison"
+                        : "Add product to compare"}
+                    </p>
                   </TooltipContent>
                 </Tooltip>
                 <Tooltip>
@@ -179,19 +192,26 @@ export default function ProductCard({ product, variant = "grid" }: ProductCardPr
                 </Tooltip>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button
-                      size="sm"
-                      onClick={handleAddToCart}
-                      disabled={addToCartMutation.isPending}
-                      className="glow-effect"
-                      data-testid={`add-to-cart-${product.id}`}
+                    <span 
+                      className="inline-flex"
+                      tabIndex={addToCartMutation.isPending ? 0 : undefined}
+                      aria-disabled={addToCartMutation.isPending ? "true" : undefined}
                     >
-                      <ShoppingCart className="mr-1" size={14} />
-                      {addToCartMutation.isPending ? "Adding..." : "Add"}
-                    </Button>
+                      <Button
+                        size="sm"
+                        onClick={handleAddToCart}
+                        disabled={addToCartMutation.isPending}
+                        className="glow-effect"
+                        data-testid={`add-to-cart-${product.id}`}
+                        style={addToCartMutation.isPending ? { pointerEvents: 'none' } : undefined}
+                      >
+                        <ShoppingCart className="mr-1" size={14} />
+                        {addToCartMutation.isPending ? "Adding..." : "Add"}
+                      </Button>
+                    </span>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>Add to cart</p>
+                    <p>{addToCartMutation.isPending ? "Please wait, adding to cart..." : "Add to cart"}</p>
                   </TooltipContent>
                 </Tooltip>
               </div>
@@ -248,18 +268,31 @@ export default function ProductCard({ product, variant = "grid" }: ProductCardPr
             <div className="flex gap-2">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button
-                    variant={inComparison ? "default" : "outline"}
-                    size="sm"
-                    onClick={handleCompareToggle}
-                    disabled={!inComparison && !canAddMore}
-                    data-testid={`compare-product-${product.id}`}
+                  <span 
+                    className="inline-flex"
+                    tabIndex={!inComparison && !canAddMore ? 0 : undefined}
+                    aria-disabled={!inComparison && !canAddMore ? "true" : undefined}
                   >
-                    <GitCompare size={14} />
-                  </Button>
+                    <Button
+                      variant={inComparison ? "default" : "outline"}
+                      size="sm"
+                      onClick={handleCompareToggle}
+                      disabled={!inComparison && !canAddMore}
+                      data-testid={`compare-product-${product.id}`}
+                      style={!inComparison && !canAddMore ? { pointerEvents: 'none' } : undefined}
+                    >
+                      <GitCompare size={14} />
+                    </Button>
+                  </span>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>{inComparison ? "Remove from comparison" : "Add product to compare"}</p>
+                  <p>
+                    {!inComparison && !canAddMore
+                      ? "Comparison limit reached (max 4)"
+                      : inComparison
+                      ? "Remove from comparison"
+                      : "Add product to compare"}
+                  </p>
                 </TooltipContent>
               </Tooltip>
               <Tooltip>
@@ -280,22 +313,29 @@ export default function ProductCard({ product, variant = "grid" }: ProductCardPr
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button
-                    size="sm"
-                    onClick={handleAddToCart}
-                    disabled={addToCartMutation.isPending}
-                    className="glow-effect"
-                    data-testid={`add-to-cart-${product.id}`}
+                  <span 
+                    className="inline-flex"
+                    tabIndex={addToCartMutation.isPending ? 0 : undefined}
+                    aria-disabled={addToCartMutation.isPending ? "true" : undefined}
                   >
-                    {addToCartMutation.isPending ? (
-                      <div className="animate-spin w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full" />
-                    ) : (
-                      <Plus size={14} />
-                    )}
-                  </Button>
+                    <Button
+                      size="sm"
+                      onClick={handleAddToCart}
+                      disabled={addToCartMutation.isPending}
+                      className="glow-effect"
+                      data-testid={`add-to-cart-${product.id}`}
+                      style={addToCartMutation.isPending ? { pointerEvents: 'none' } : undefined}
+                    >
+                      {addToCartMutation.isPending ? (
+                        <div className="animate-spin w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full" />
+                      ) : (
+                        <Plus size={14} />
+                      )}
+                    </Button>
+                  </span>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>Add to cart</p>
+                  <p>{addToCartMutation.isPending ? "Please wait, adding to cart..." : "Add to cart"}</p>
                 </TooltipContent>
               </Tooltip>
             </div>
