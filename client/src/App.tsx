@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import { ComparisonProvider } from "@/contexts/ComparisonContext";
+import { WishlistProvider } from "@/contexts/WishlistContext";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
@@ -45,16 +46,18 @@ function App() {
   return (
     <div className="dark">
       <QueryClientProvider client={queryClient}>
-        <ComparisonProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Router />
-            {/* LED Controller available on all pages */}
-            <LEDTriggerButton />
-            {/* Comparison bar shown when products are selected */}
-            <ComparisonBar />
-          </TooltipProvider>
-        </ComparisonProvider>
+        <WishlistProvider>
+          <ComparisonProvider>
+            <TooltipProvider>
+              <Toaster />
+              <Router />
+              {/* LED Controller available on all pages */}
+              <LEDTriggerButton />
+              {/* Comparison bar shown when products are selected */}
+              <ComparisonBar />
+            </TooltipProvider>
+          </ComparisonProvider>
+        </WishlistProvider>
       </QueryClientProvider>
     </div>
   );
