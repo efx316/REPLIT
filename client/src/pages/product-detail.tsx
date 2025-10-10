@@ -31,10 +31,12 @@ import {
   ArrowLeft,
   Star,
   Check,
-  GitCompare
+  GitCompare,
+  Heart
 } from "lucide-react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { useComparison } from "@/contexts/ComparisonContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 
 // Contact form validation schema
 const contactFormSchema = z.object({
@@ -92,6 +94,7 @@ export default function ProductDetail() {
   const productId = params.id as string;
   const { toast } = useToast();
   const { addToComparison, removeFromComparison, isInComparison, comparisonProducts } = useComparison();
+  const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   
   const [selectedVariantId, setSelectedVariantId] = useState<string>("");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -253,6 +256,45 @@ export default function ProductDetail() {
         title: "Added to Comparison",
         description: `${product.name} added to comparison.`,
       });
+    }
+  };
+
+  const handleWishlistToggle = async () => {
+    if (!product) return;
+    
+    try {
+      const inWishlist = isInWishlist(product.id);
+      
+      if (inWishlist) {
+        await removeFromWishlist(product.id);
+        toast({
+          title: "Removed from Wishlist",
+          description: `${product.name} removed from wishlist.`,
+        });
+      } else {
+        await addToWishlist(product.id);
+        toast({
+          title: "Added to Wishlist",
+          description: `${product.name} added to wishlist.`,
+        });
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("sign in")) {
+        toast({
+          title: "Please Sign In",
+          description: error.message,
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 1000);
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to update wishlist. Please try again.",
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -427,7 +469,7 @@ export default function ProductDetail() {
               </div>
             )}
 
-            {/* Add to Cart and Compare */}
+            {/* Add to Cart, Wishlist and Compare */}
             <div className="space-y-4">
               <div className="flex gap-2">
                 <Tooltip>
@@ -452,6 +494,26 @@ export default function ProductDetail() {
                   </TooltipTrigger>
                   <TooltipContent>
                     <p>{addToCartMutation.isPending ? "Please wait, adding to cart..." : "Add this product to your cart"}</p>
+                  </TooltipContent>
+                </Tooltip>
+                
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      size="lg"
+                      variant={product && isInWishlist(product.id) ? "default" : "outline"}
+                      onClick={handleWishlistToggle}
+                      data-testid="wishlist-product-button"
+                    >
+                      <Heart size={20} className={product && isInWishlist(product.id) ? "fill-current" : ""} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>
+                      {product && isInWishlist(product.id)
+                        ? "Remove from wishlist"
+                        : "Add to wishlist"}
+                    </p>
                   </TooltipContent>
                 </Tooltip>
                 
