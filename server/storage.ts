@@ -6,6 +6,7 @@ import {
   orderItems,
   cartItems,
   newsletters,
+  wishlistItems,
   type User,
   type UpsertUser,
   type Category,
@@ -21,6 +22,8 @@ import {
   type InsertCartItemWithConfig,
   type Newsletter,
   type InsertNewsletter,
+  type WishlistItem,
+  type InsertWishlistItem,
   type PowerSummary,
   type PowerSupplyRecommendation,
 } from "@shared/schema";
@@ -71,6 +74,12 @@ export interface IStorage {
   // Newsletter operations
   subscribeNewsletter(newsletter: InsertNewsletter): Promise<Newsletter>;
   getNewsletterSubscriptions(): Promise<Newsletter[]>;
+  
+  // Wishlist operations
+  getWishlistItems(userId: string): Promise<(WishlistItem & { product: Product })[]>;
+  addToWishlist(wishlistItem: InsertWishlistItem): Promise<WishlistItem>;
+  removeFromWishlist(userId: string, productId: string): Promise<boolean>;
+  isInWishlist(userId: string, productId: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -562,6 +571,75 @@ export class DatabaseStorage implements IStorage {
       .from(newsletters)
       .where(eq(newsletters.isActive, true))
       .orderBy(desc(newsletters.createdAt));
+  }
+
+  // Wishlist operations
+  async getWishlistItems(userId: string): Promise<(WishlistItem & { product: Product })[]> {
+    const items = await db
+      .select()
+      .from(wishlistItems)
+      .innerJoin(products, eq(wishlistItems.productId, products.id))
+      .where(eq(wishlistItems.userId, userId))
+      .orderBy(desc(wishlistItems.createdAt));
+    
+    return items.map(item => ({
+      ...item.wishlist_items,
+      product: item.products
+    }));
+  }
+
+  async addToWishlist(wishlistItem: InsertWishlistItem): Promise<WishlistItem> {
+    const [newItem] = await db
+      .insert(wishlistItems)
+      .values(wishlistItem)
+      .onConflictDoNothing({
+        target: [wishlistItems.userId, wishlistItems.productId]
+      })
+      .returning();
+    
+    // If no item was returned (conflict occurred), fetch the existing one
+    if (!newItem) {
+      const [existing] = await db
+        .select()
+        .from(wishlistItems)
+        .where(
+          and(
+            eq(wishlistItems.userId, wishlistItem.userId),
+            eq(wishlistItems.productId, wishlistItem.productId)
+          )
+        )
+        .limit(1);
+      return existing;
+    }
+    
+    return newItem;
+  }
+
+  async removeFromWishlist(userId: string, productId: string): Promise<boolean> {
+    const result = await db
+      .delete(wishlistItems)
+      .where(
+        and(
+          eq(wishlistItems.userId, userId),
+          eq(wishlistItems.productId, productId)
+        )
+      )
+      .returning();
+    return result.length > 0;
+  }
+
+  async isInWishlist(userId: string, productId: string): Promise<boolean> {
+    const result = await db
+      .select()
+      .from(wishlistItems)
+      .where(
+        and(
+          eq(wishlistItems.userId, userId),
+          eq(wishlistItems.productId, productId)
+        )
+      )
+      .limit(1);
+    return result.length > 0;
   }
 }
 

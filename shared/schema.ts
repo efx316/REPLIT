@@ -11,6 +11,7 @@ import {
   boolean,
   uuid,
   foreignKey,
+  unique,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
@@ -127,6 +128,16 @@ export const newsletters = pgTable("newsletters", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const wishlistItems = pgTable("wishlist_items", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  productId: uuid("product_id").references(() => products.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  idxWishlistUser: index("idx_wishlist_user").on(table.userId),
+  uniqueUserProduct: unique("wishlist_user_product_unique").on(table.userId, table.productId),
+}));
+
 // Relations
 export const productsRelations = relations(products, ({ one, many }) => ({
   category: one(categories, {
@@ -143,6 +154,7 @@ export const productsRelations = relations(products, ({ one, many }) => ({
   }),
   orderItems: many(orderItems),
   cartItems: many(cartItems),
+  wishlistItems: many(wishlistItems),
 }));
 
 export const categoriesRelations = relations(categories, ({ many }) => ({
@@ -179,9 +191,21 @@ export const cartItemsRelations = relations(cartItems, ({ one }) => ({
   }),
 }));
 
+export const wishlistItemsRelations = relations(wishlistItems, ({ one }) => ({
+  user: one(users, {
+    fields: [wishlistItems.userId],
+    references: [users.id],
+  }),
+  product: one(products, {
+    fields: [wishlistItems.productId],
+    references: [products.id],
+  }),
+}));
+
 export const usersRelations = relations(users, ({ many }) => ({
   orders: many(orders),
   cartItems: many(cartItems),
+  wishlistItems: many(wishlistItems),
 }));
 
 // Zod schemas
@@ -234,6 +258,11 @@ export const insertCartItemSchema = createInsertSchema(cartItems).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+});
+
+export const insertWishlistItemSchema = createInsertSchema(wishlistItems).omit({
+  id: true,
+  createdAt: true,
 });
 
 // LED Strip product attributes schema
@@ -318,6 +347,8 @@ export type InsertCartItem = z.infer<typeof insertCartItemSchema>;
 export type InsertCartItemWithConfig = z.infer<typeof insertCartItemWithConfigSchema>;
 export type Newsletter = typeof newsletters.$inferSelect;
 export type InsertNewsletter = z.infer<typeof insertNewsletterSchema>;
+export type WishlistItem = typeof wishlistItems.$inferSelect;
+export type InsertWishlistItem = z.infer<typeof insertWishlistItemSchema>;
 
 // Product-specific attribute types
 export type LedStripAttributes = z.infer<typeof ledStripAttributesSchema>;

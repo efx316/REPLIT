@@ -511,8 +511,12 @@ export default function Landing() {
             {/* Company Info */}
             <div>
               <div className="flex items-center space-x-3 mb-4">
-                <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                  <Bolt className="text-primary-foreground" size={20} />
+                <div className="w-8 h-8 relative overflow-hidden rounded-lg glow-effect">
+                  <img 
+                    src="/handlogo.png" 
+                    alt="Electronic FX Logo" 
+                    className="w-full h-full object-cover"
+                  />
                 </div>
                 <span className="font-bold text-lg">Electronic FX</span>
               </div>
@@ -530,6 +534,7 @@ export default function Landing() {
                 <li><a href="#about" className="text-muted-foreground hover:text-primary transition-colors">About Us</a></li>
                 <li><a href="#contact" className="text-muted-foreground hover:text-primary transition-colors">Contact</a></li>
                 <li><Link href="/privacy-policy" className="text-muted-foreground hover:text-primary transition-colors">Privacy Policy</Link></li>
+                <li><Link href="/terms-of-use" className="text-muted-foreground hover:text-primary transition-colors">Terms of Use</Link></li>
               </ul>
             </div>
 
