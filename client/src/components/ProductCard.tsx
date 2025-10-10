@@ -7,10 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { ShoppingCart, Package, Eye, Plus, ExternalLink, GitCompare } from "lucide-react";
+import { ShoppingCart, Package, Eye, Plus, ExternalLink, GitCompare, Heart } from "lucide-react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import ProductDetailModal from "@/components/ProductDetailModal";
 import { useComparison } from "@/contexts/ComparisonContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 
 interface Product {
   id: string;
@@ -31,9 +32,11 @@ export default function ProductCard({ product, variant = "grid" }: ProductCardPr
   const { toast } = useToast();
   const [showModal, setShowModal] = useState(false);
   const { addToComparison, removeFromComparison, isInComparison, comparisonProducts } = useComparison();
+  const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
 
   const inComparison = isInComparison(product.id);
   const canAddMore = comparisonProducts.length < 4;
+  const inWishlist = isInWishlist(product.id);
 
   // Add to cart mutation
   const addToCartMutation = useMutation({
@@ -103,6 +106,44 @@ export default function ProductCard({ product, variant = "grid" }: ProductCardPr
     }
   };
 
+  const handleWishlistToggle = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    try {
+      if (inWishlist) {
+        await removeFromWishlist(product.id);
+        toast({
+          title: "Removed from Wishlist",
+          description: `${product.name} removed from wishlist.`,
+        });
+      } else {
+        await addToWishlist(product.id);
+        toast({
+          title: "Added to Wishlist",
+          description: `${product.name} added to wishlist.`,
+        });
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("sign in")) {
+        toast({
+          title: "Please Sign In",
+          description: error.message,
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 1000);
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to update wishlist. Please try again.",
+          variant: "destructive",
+        });
+      }
+    }
+  };
+
   const isInStock = true; // Stock tracking removed for simplicity
   const price = parseFloat(product.price || "0");
 
@@ -145,6 +186,21 @@ export default function ProductCard({ product, variant = "grid" }: ProductCardPr
                 ${price.toFixed(2)}
               </p>
               <div className="flex gap-2">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant={inWishlist ? "default" : "outline"}
+                      size="sm"
+                      onClick={handleWishlistToggle}
+                      data-testid={`wishlist-product-${product.id}`}
+                    >
+                      <Heart size={14} className={inWishlist ? "fill-current" : ""} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{inWishlist ? "Remove from wishlist" : "Add to wishlist"}</p>
+                  </TooltipContent>
+                </Tooltip>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <span 
@@ -266,6 +322,21 @@ export default function ProductCard({ product, variant = "grid" }: ProductCardPr
               ${price.toFixed(2)}
             </p>
             <div className="flex gap-2">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant={inWishlist ? "default" : "outline"}
+                    size="sm"
+                    onClick={handleWishlistToggle}
+                    data-testid={`wishlist-product-${product.id}`}
+                  >
+                    <Heart size={14} className={inWishlist ? "fill-current" : ""} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>{inWishlist ? "Remove from wishlist" : "Add to wishlist"}</p>
+                </TooltipContent>
+              </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span 
