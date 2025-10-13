@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
+import { useWishlist } from "@/contexts/WishlistContext";
 import type { User } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,7 +22,8 @@ import {
   Package,
   Settings,
   LogOut,
-  Shield
+  Shield,
+  Heart
 } from "lucide-react";
 
 export default function Header() {
@@ -37,6 +39,10 @@ export default function Header() {
   });
 
   const cartItemCount = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => sum + (item.quantity || 0), 0) : 0;
+
+  // Get wishlist items
+  const { wishlistItems } = useWishlist();
+  const wishlistItemCount = wishlistItems.length;
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -184,6 +190,12 @@ export default function Header() {
                       My Orders
                     </Link>
                   </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/wishlist" className="flex items-center cursor-pointer w-full" data-testid="user-menu-wishlist">
+                      <Heart className="mr-2" size={16} />
+                      My Wishlist
+                    </Link>
+                  </DropdownMenuItem>
                   {user.isAdmin && (
                     <DropdownMenuItem asChild>
                       <Link href="/admin" className="flex items-center cursor-pointer w-full" data-testid="user-menu-admin">
@@ -213,6 +225,28 @@ export default function Header() {
                 </a>
               </Button>
             )}
+
+            {/* Wishlist */}
+            <Button 
+              asChild
+              variant="ghost"
+              className="flex items-center space-x-2 text-muted-foreground hover:text-primary relative"
+            >
+              <Link href="/wishlist" data-testid="wishlist-button">
+                <div className="relative">
+                  <Heart size={18} />
+                  {wishlistItemCount > 0 && (
+                    <Badge 
+                      className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full w-5 h-5 flex items-center justify-center font-medium"
+                      data-testid="wishlist-item-count"
+                    >
+                      {wishlistItemCount > 99 ? "99+" : wishlistItemCount}
+                    </Badge>
+                  )}
+                </div>
+                <span className="hidden sm:inline text-sm">Wishlist</span>
+              </Link>
+            </Button>
 
             {/* Shopping Cart */}
             <Button 

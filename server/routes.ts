@@ -62,7 +62,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Products
-  app.get('/api/products', async (req, res) => {
+  app.get('/api/products', async (req: any, res) => {
     try {
       const { categoryId, search, kind } = req.query;
       const products = await storage.getProducts(
@@ -70,31 +70,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
         search as string,
         kind as string
       );
-      res.json(products);
+      
+      // Hide prices for non-authenticated users
+      const isUserAuthenticated = req.user?.claims?.sub;
+      const productsWithPricing = isUserAuthenticated 
+        ? products 
+        : products.map(p => ({ ...p, price: "0" }));
+      
+      res.json(productsWithPricing);
     } catch (error) {
       console.error("Error fetching products:", error);
       res.status(500).json({ message: "Failed to fetch products" });
     }
   });
 
-  app.get('/api/products/:id', async (req, res) => {
+  app.get('/api/products/:id', async (req: any, res) => {
     try {
       const { product, variants, selectedVariantId, selectedVariant } = await storage.getProductWithVariants(req.params.id);
       if (!product) {
         return res.status(404).json({ message: "Product not found" });
       }
       
+      // Hide prices for non-authenticated users
+      const isUserAuthenticated = req.user?.claims?.sub;
+      const productWithPricing = isUserAuthenticated ? product : { ...product, price: "0" };
+      const variantsWithPricing = isUserAuthenticated 
+        ? variants 
+        : variants.map(v => ({ ...v, price: "0" }));
+      const selectedVariantWithPricing = selectedVariant && !isUserAuthenticated 
+        ? { ...selectedVariant, price: "0" } 
+        : selectedVariant;
+      
       // Return denormalized ProductWithDetails structure expected by frontend
       res.json({ 
-        ...product,
+        ...productWithPricing,
         // Ensure arrays and objects are properly formatted
-        images: product.images || (product.imageUrl ? [product.imageUrl] : []),
-        specifications: product.specifications || {},
-        downloads: product.downloads || [],
-        relatedProducts: product.relatedProducts || {},
-        variants,
+        images: productWithPricing.images || (productWithPricing.imageUrl ? [productWithPricing.imageUrl] : []),
+        specifications: productWithPricing.specifications || {},
+        downloads: productWithPricing.downloads || [],
+        relatedProducts: productWithPricing.relatedProducts || {},
+        variants: variantsWithPricing,
         selectedVariantId,
-        selectedVariant
+        selectedVariant: selectedVariantWithPricing
       });
     } catch (error) {
       console.error("Error fetching product:", error);

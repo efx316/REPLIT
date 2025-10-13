@@ -1,5 +1,6 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import useEmblaCarousel from "embla-carousel-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,23 @@ export default function Landing() {
   const [orderNumber, setOrderNumber] = useState("");
   const { toast } = useToast();
   const currentYear = useMemo(() => new Date().getFullYear(), []);
+
+  // Hero carousel setup
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, duration: 30 });
+  
+  const scrollNext = useCallback(() => {
+    if (emblaApi) emblaApi.scrollNext();
+  }, [emblaApi]);
+
+  useEffect(() => {
+    if (!emblaApi) return;
+    
+    const intervalId = setInterval(() => {
+      scrollNext();
+    }, 4000); // Change slide every 4 seconds
+
+    return () => clearInterval(intervalId);
+  }, [emblaApi, scrollNext]);
 
   // Fetch products for featured section
   const { data: products = [] } = useQuery({
@@ -115,22 +133,37 @@ export default function Landing() {
       <Header />
 
       {/* Hero Section */}
-      <section id="home" className="relative bg-gradient-to-br from-background via-muted/20 to-background py-20">
-        <div className="absolute inset-0 opacity-30">
-          <img 
-            src="https://images.unsplash.com/photo-1621905251918-48416bd8575a?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&h=1080" 
-            alt="Professional electrical installation with LED lighting" 
-            className="w-full h-full object-cover"
-          />
+      <section id="home" className="relative bg-gradient-to-br from-background via-muted/20 to-background py-24">
+        <div className="absolute inset-0 opacity-30 overflow-hidden" ref={emblaRef}>
+          <div className="flex">
+            {[0, 1, 2, 3, 4].map((index) => (
+              <div key={index} className="flex-[0_0_100%] min-w-0">
+                <img 
+                  src={`/hero-bg-${index}.jpg`} 
+                  alt={`Professional electrical installation with LED lighting - Slide ${index + 1}`}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            ))}
+          </div>
         </div>
         <div className="relative container mx-auto px-4 text-center">
           <div className="max-w-4xl mx-auto">
-            <h2 className="text-5xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-foreground to-primary bg-clip-text text-transparent">
-              Professional LED & Lighting Solutions
+            <h1 className="text-5xl md:text-6xl font-bold mb-4 animated-gradient-text">
+              LED STRIP LIGHTING
+            </h1>
+            <h2 className="text-xl md:text-2xl font-semibold mb-2 animated-gradient-text">
+              CUSTOM LENGTHS
+            </h2>
+            <h2 className="text-xl md:text-2xl font-semibold mb-2 animated-gradient-text">
+              MADE TO ORDER
+            </h2>
+            <h2 className="text-xl md:text-2xl font-semibold mb-6 animated-gradient-text">
+              RAPID TURNAROUND
             </h2>
             <p className="text-xl text-muted-foreground mb-8 leading-relaxed">
-              Transform your space with cutting-edge LED technology. From strip lighting to complete electrical installations, 
-              Electronic FX delivers professional-grade solutions for contractors and businesses across Queensland.
+              Professional grade LED strip lighting and accessories for contractors and DIY home improvements. 
+              A family business based on the Gold Coast for over 20 years, we custom make your lighting solutions at our factory for rapid delivery.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button 
@@ -171,8 +204,8 @@ export default function Landing() {
             <Card className="led-border led-breathing hover:scale-105 glow-effect" style={{transition: `all var(--led-transition-speed, 0.3s)`}}>
               <CardContent className="p-6 led-strip-horizontal">
                 <img 
-                  src="https://images.unsplash.com/photo-1586510198831-6e9b8e20c290?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600" 
-                  alt="High-quality LED strip lighting installation" 
+                  src="/led-strip-product.jpg" 
+                  alt="High-quality LED Strip Lighting Solutions" 
                   className="w-full h-48 object-cover rounded-lg mb-4"
                 />
                 <h4 className="text-xl font-semibold mb-2 text-foreground">LED Strip Lighting</h4>

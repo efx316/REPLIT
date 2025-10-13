@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -36,7 +36,7 @@
   --sidebar-accent-foreground: hsl(51, 100%, 50%);
   --sidebar-border: hsl(0, 0%, 20%);
   --sidebar-ring: hsl(51, 100%, 50%);
-  --font-sans: 'Inter', 'system-ui', '-apple-system', 'sans-serif';
+  --font-sans: 'Montserrat', 'system-ui', '-apple-system', 'sans-serif';
   --font-serif: 'Georgia', 'serif';
   --font-mono: 'Menlo', 'monospace';
   --radius: 8px;
@@ -404,5 +404,42 @@
 
   .fade-logo:hover::after {
     opacity: 0.6;
+  }
+
+  /* Animated Gradient Text Effect */
+  .animated-gradient-text {
+    background: linear-gradient(90deg, 
+      hsl(0, 0%, 98%), 
+      hsl(51, 100%, 70%), 
+      hsl(51, 100%, 50%), 
+      hsl(51, 100%, 70%), 
+      hsl(0, 0%, 98%)
+    );
+    background-size: 200% auto;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: gradient-scroll 6s linear infinite;
+  }
+
+  @keyframes gradient-scroll {
+    0% {
+      background-position: 0% center;
+    }
+    100% {
+      background-position: 200% center;
+    }
+  }
+
+  /* Disable animation for users who prefer reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    .animated-gradient-text {
+      animation: none;
+      background: linear-gradient(90deg, 
+        hsl(0, 0%, 98%), 
+        hsl(51, 100%, 60%)
+      );
+      background-size: 100% auto;
+    }
   }
 }

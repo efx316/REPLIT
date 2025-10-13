@@ -37,6 +37,7 @@ import {
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { useComparison } from "@/contexts/ComparisonContext";
 import { useWishlist } from "@/contexts/WishlistContext";
+import { useAuth } from "@/hooks/useAuth";
 
 // Contact form validation schema
 const contactFormSchema = z.object({
@@ -93,6 +94,7 @@ export default function ProductDetail() {
   const params = useParams();
   const productId = params.id as string;
   const { toast } = useToast();
+  const { isAuthenticated } = useAuth();
   const { addToComparison, removeFromComparison, isInComparison, comparisonProducts } = useComparison();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   
@@ -432,9 +434,15 @@ export default function ProductDetail() {
 
             {/* Price */}
             <div>
-              <p className="text-4xl font-bold text-primary" data-testid="product-price">
-                ${displayPrice.toFixed(2)}
-              </p>
+              {isAuthenticated ? (
+                <p className="text-4xl font-bold text-primary" data-testid="product-price">
+                  ${displayPrice.toFixed(2)}
+                </p>
+              ) : (
+                <p className="text-lg text-muted-foreground" data-testid="product-price">
+                  Login to see pricing
+                </p>
+              )}
               {currentVariant && (
                 <Badge variant="secondary" className="mt-2">
                   {currentVariant.variantType === "kelvin" 
@@ -461,7 +469,8 @@ export default function ProductDetail() {
                   <SelectContent>
                     {variants.map(variant => (
                       <SelectItem key={variant.id} value={variant.id}>
-                        {variant.variantType === "kelvin" ? `${variant.kelvin}K` : `${variant.voltage}V`} - ${parseFloat(variant.price).toFixed(2)}
+                        {variant.variantType === "kelvin" ? `${variant.kelvin}K` : `${variant.voltage}V`}
+                        {isAuthenticated && ` - $${parseFloat(variant.price).toFixed(2)}`}
                       </SelectItem>
                     ))}
                   </SelectContent>

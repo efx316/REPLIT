@@ -12,6 +12,7 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 import ProductDetailModal from "@/components/ProductDetailModal";
 import { useComparison } from "@/contexts/ComparisonContext";
 import { useWishlist } from "@/contexts/WishlistContext";
+import { useAuth } from "@/hooks/useAuth";
 
 interface Product {
   id: string;
@@ -31,6 +32,7 @@ interface ProductCardProps {
 export default function ProductCard({ product, variant = "grid" }: ProductCardProps) {
   const { toast } = useToast();
   const [showModal, setShowModal] = useState(false);
+  const { isAuthenticated } = useAuth();
   const { addToComparison, removeFromComparison, isInComparison, comparisonProducts } = useComparison();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
 
@@ -182,9 +184,15 @@ export default function ProductCard({ product, variant = "grid" }: ProductCardPr
             
             {/* Price and Actions */}
             <div className="text-right flex-shrink-0">
-              <p className="text-2xl font-bold text-primary mb-2" data-testid={`product-price-${product.id}`}>
-                ${price.toFixed(2)}
-              </p>
+              {isAuthenticated ? (
+                <p className="text-2xl font-bold text-primary mb-2" data-testid={`product-price-${product.id}`}>
+                  ${price.toFixed(2)}
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground mb-2" data-testid={`product-price-${product.id}`}>
+                  Login to see pricing
+                </p>
+              )}
               <div className="flex gap-2">
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -318,9 +326,15 @@ export default function ProductCard({ product, variant = "grid" }: ProductCardPr
           
           {/* Price and Actions */}
           <div className="flex justify-between items-center">
-            <p className="text-xl font-bold text-primary" data-testid={`product-price-${product.id}`}>
-              ${price.toFixed(2)}
-            </p>
+            {isAuthenticated ? (
+              <p className="text-xl font-bold text-primary" data-testid={`product-price-${product.id}`}>
+                ${price.toFixed(2)}
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground" data-testid={`product-price-${product.id}`}>
+                Login to see pricing
+              </p>
+            )}
             <div className="flex gap-2">
               <Tooltip>
                 <TooltipTrigger asChild>

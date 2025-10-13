@@ -13,10 +13,12 @@ import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { X, ShoppingCart, GitCompare, Package } from "lucide-react";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function ComparePage() {
   const { comparisonProducts, removeFromComparison, clearComparison } = useComparison();
   const { toast } = useToast();
+  const { isAuthenticated } = useAuth();
   const [, setLocation] = useLocation();
 
   useEffect(() => {
@@ -133,9 +135,15 @@ export default function ComparePage() {
                       </div>
                       
                       <h3 className="font-semibold mb-2 text-sm">{product.name}</h3>
-                      <p className="text-2xl font-bold text-primary mb-3">
-                        ${parseFloat(product.price).toFixed(2)}
-                      </p>
+                      {isAuthenticated ? (
+                        <p className="text-2xl font-bold text-primary mb-3">
+                          ${parseFloat(product.price).toFixed(2)}
+                        </p>
+                      ) : (
+                        <p className="text-sm text-muted-foreground mb-3">
+                          Login to see pricing
+                        </p>
+                      )}
                       
                       <Button
                         className="w-full glow-effect"

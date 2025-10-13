@@ -18,6 +18,7 @@ import Admin from "@/pages/admin";
 import PrivacyPolicy from "@/pages/privacy-policy";
 import TermsOfUse from "@/pages/terms-of-use";
 import ComparePage from "@/pages/compare";
+import Wishlist from "@/pages/wishlist";
 import LEDTriggerButton from "@/components/LEDTriggerButton";
 import ComparisonBar from "@/components/ComparisonBar";
 
@@ -37,6 +38,7 @@ function Router() {
       <Route path="/privacy-policy" component={PrivacyPolicy} />
       <Route path="/terms-of-use" component={TermsOfUse} />
       <Route path="/compare" component={ComparePage} />
+      <Route path="/wishlist" component={Wishlist} />
       <Route component={NotFound} />
     </Switch>
   );
