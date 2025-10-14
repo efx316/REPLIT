@@ -157,6 +157,19 @@ export default function ProductDetail() {
     }
   }, [product, variants]);
 
+  // Track recently viewed product
+  useEffect(() => {
+    if (product && isAuthenticated) {
+      // Track this product as recently viewed
+      apiRequest("POST", "/api/recently-viewed", {
+        productId: product.id
+      }).catch(error => {
+        console.error("Failed to track recently viewed product:", error);
+        // Silently fail - this is not critical functionality
+      });
+    }
+  }, [product?.id, isAuthenticated]);
+
   // Add to cart mutation
   const addToCartMutation = useMutation({
     mutationFn: async () => {
