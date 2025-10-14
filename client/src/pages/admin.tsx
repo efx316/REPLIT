@@ -665,70 +665,15 @@ function ProductForm({ categories, onClose, onSuccess, product = null }: Product
             </div>
 
             <div>
-              <Label htmlFor="imageUrl">Primary Image URL</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="imageUrl"
-                  value={formData.imageUrl}
-                  onChange={(e) => setFormData(prev => ({ ...prev, imageUrl: e.target.value }))}
-                  placeholder="https://example.com/image.jpg or /objects/..."
-                  data-testid="product-image-input"
-                />
-                <ObjectUploader
-                  maxNumberOfFiles={1}
-                  maxFileSize={10485760}
-                  onGetUploadParameters={async () => {
-                    const response = await fetch('/api/objects/upload', {
-                      method: 'POST',
-                      credentials: 'include',
-                    });
-                    const data = await response.json();
-                    return {
-                      method: 'PUT' as const,
-                      url: data.uploadURL,
-                    };
-                  }}
-                  onComplete={async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
-                    if (result.successful && result.successful.length > 0) {
-                      const uploadURL = result.successful[0].uploadURL;
-                      const response = await fetch('/api/product-images', {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        credentials: 'include',
-                        body: JSON.stringify({ imageURL: uploadURL }),
-                      });
-                      const data = await response.json();
-                      setFormData(prev => ({ ...prev, imageUrl: data.objectPath }));
-                      toast({
-                        title: "Success",
-                        description: "Image uploaded successfully",
-                      });
-                    }
-                  }}
-                  buttonClassName="shrink-0"
-                >
-                  <Upload className="mr-2" size={16} />
-                  Upload
-                </ObjectUploader>
-              </div>
-            </div>
-          </div>
-
-          {/* Additional Images Section */}
-          <div>
-            <Label>Additional Images (Gallery)</Label>
-            <div className="space-y-2">
-              {formData.images.map((image, index) => (
-                <div key={index} className="flex gap-2">
+              <Label htmlFor="imageUrl">Primary Image</Label>
+              <div className="space-y-2">
+                <div className="flex gap-2">
                   <Input
-                    value={image}
-                    onChange={(e) => {
-                      const newImages = [...formData.images];
-                      newImages[index] = e.target.value;
-                      setFormData(prev => ({ ...prev, images: newImages }));
-                    }}
-                    placeholder="https://example.com/gallery-image.jpg or /objects/..."
-                    data-testid={`product-gallery-image-${index}`}
+                    id="imageUrl"
+                    value={formData.imageUrl}
+                    onChange={(e) => setFormData(prev => ({ ...prev, imageUrl: e.target.value }))}
+                    placeholder="https://example.com/image.jpg or /objects/..."
+                    data-testid="product-image-input"
                   />
                   <ObjectUploader
                     maxNumberOfFiles={1}
@@ -754,31 +699,108 @@ function ProductForm({ categories, onClose, onSuccess, product = null }: Product
                           body: JSON.stringify({ imageURL: uploadURL }),
                         });
                         const data = await response.json();
-                        const newImages = [...formData.images];
-                        newImages[index] = data.objectPath;
-                        setFormData(prev => ({ ...prev, images: newImages }));
+                        setFormData(prev => ({ ...prev, imageUrl: data.objectPath }));
                         toast({
                           title: "Success",
-                          description: "Gallery image uploaded successfully",
+                          description: "Image uploaded successfully",
                         });
                       }
                     }}
                     buttonClassName="shrink-0"
                   >
-                    <Upload size={16} />
+                    <Upload className="mr-2" size={16} />
+                    Upload
                   </ObjectUploader>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      const newImages = formData.images.filter((_, i) => i !== index);
-                      setFormData(prev => ({ ...prev, images: newImages }));
-                    }}
-                    data-testid={`remove-gallery-image-${index}`}
-                  >
-                    Remove
-                  </Button>
+                </div>
+                {formData.imageUrl && (
+                  <div className="mt-2 relative w-full h-48 bg-muted rounded-md overflow-hidden">
+                    <img 
+                      src={formData.imageUrl} 
+                      alt="Product preview" 
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Additional Images Section */}
+          <div>
+            <Label>Additional Images (Gallery)</Label>
+            <div className="space-y-3">
+              {formData.images.map((image, index) => (
+                <div key={index} className="space-y-2">
+                  <div className="flex gap-2">
+                    <Input
+                      value={image}
+                      onChange={(e) => {
+                        const newImages = [...formData.images];
+                        newImages[index] = e.target.value;
+                        setFormData(prev => ({ ...prev, images: newImages }));
+                      }}
+                      placeholder="https://example.com/gallery-image.jpg or /objects/..."
+                      data-testid={`product-gallery-image-${index}`}
+                    />
+                    <ObjectUploader
+                      maxNumberOfFiles={1}
+                      maxFileSize={10485760}
+                      onGetUploadParameters={async () => {
+                        const response = await fetch('/api/objects/upload', {
+                          method: 'POST',
+                          credentials: 'include',
+                        });
+                        const data = await response.json();
+                        return {
+                          method: 'PUT' as const,
+                          url: data.uploadURL,
+                        };
+                      }}
+                      onComplete={async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+                        if (result.successful && result.successful.length > 0) {
+                          const uploadURL = result.successful[0].uploadURL;
+                          const response = await fetch('/api/product-images', {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            credentials: 'include',
+                            body: JSON.stringify({ imageURL: uploadURL }),
+                          });
+                          const data = await response.json();
+                          const newImages = [...formData.images];
+                          newImages[index] = data.objectPath;
+                          setFormData(prev => ({ ...prev, images: newImages }));
+                          toast({
+                            title: "Success",
+                            description: "Gallery image uploaded successfully",
+                          });
+                        }
+                      }}
+                      buttonClassName="shrink-0"
+                    >
+                      <Upload size={16} />
+                    </ObjectUploader>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const newImages = formData.images.filter((_, i) => i !== index);
+                        setFormData(prev => ({ ...prev, images: newImages }));
+                      }}
+                      data-testid={`remove-gallery-image-${index}`}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                  {image && (
+                    <div className="relative w-full h-32 bg-muted rounded-md overflow-hidden">
+                      <img 
+                        src={image} 
+                        alt={`Gallery preview ${index + 1}`} 
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                  )}
                 </div>
               ))}
               <Button
