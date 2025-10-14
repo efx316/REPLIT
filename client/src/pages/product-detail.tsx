@@ -38,6 +38,7 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 import { useComparison } from "@/contexts/ComparisonContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { useAuth } from "@/hooks/useAuth";
+import RecentlyViewedProducts from "@/components/widgets/RecentlyViewedProducts";
 
 // Contact form validation schema
 const contactFormSchema = z.object({
@@ -901,6 +902,13 @@ export default function ProductDetail() {
             </Card>
           </Collapsible>
         </div>
+
+        {/* Recently Viewed Products Widget */}
+        {isAuthenticated && (
+          <div className="container mx-auto px-4 py-8">
+            <RecentlyViewedProducts limit={6} variant="full" />
+          </div>
+        )}
       </main>
 
       <Footer />

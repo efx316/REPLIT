@@ -33,6 +33,7 @@ import {
   ArrowRight,
   ArrowDownRight
 } from "lucide-react";
+import RecentlyViewedProducts from "@/components/widgets/RecentlyViewedProducts";
 
 export default function Landing() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -500,6 +501,13 @@ export default function Landing() {
             </div>
             <p className="text-xs text-muted-foreground mt-4">Secure checkout powered by Square</p>
           </div>
+        </div>
+      </section>
+
+      {/* Recently Viewed Products Widget */}
+      <section className="py-16 bg-card/30">
+        <div className="container mx-auto px-4">
+          <RecentlyViewedProducts limit={6} variant="compact" />
         </div>
       </section>
 
