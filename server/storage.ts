@@ -7,6 +7,7 @@ import {
   cartItems,
   newsletters,
   wishlistItems,
+  recentlyViewedProducts,
   type User,
   type UpsertUser,
   type Category,
@@ -24,6 +25,8 @@ import {
   type InsertNewsletter,
   type WishlistItem,
   type InsertWishlistItem,
+  type RecentlyViewedProduct,
+  type InsertRecentlyViewedProduct,
   type PowerSummary,
   type PowerSupplyRecommendation,
 } from "@shared/schema";
@@ -80,6 +83,10 @@ export interface IStorage {
   addToWishlist(wishlistItem: InsertWishlistItem): Promise<WishlistItem>;
   removeFromWishlist(userId: string, productId: string): Promise<boolean>;
   isInWishlist(userId: string, productId: string): Promise<boolean>;
+  
+  // Recently Viewed Products operations
+  getRecentlyViewedProducts(userId: string, limit?: number): Promise<(RecentlyViewedProduct & { product: Product })[]>;
+  trackRecentlyViewedProduct(recentlyViewed: InsertRecentlyViewedProduct): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -640,6 +647,35 @@ export class DatabaseStorage implements IStorage {
       )
       .limit(1);
     return result.length > 0;
+  }
+
+  // Recently Viewed Products operations
+  async getRecentlyViewedProducts(userId: string, limit: number = 10): Promise<(RecentlyViewedProduct & { product: Product })[]> {
+    const items = await db
+      .select()
+      .from(recentlyViewedProducts)
+      .innerJoin(products, eq(recentlyViewedProducts.productId, products.id))
+      .where(eq(recentlyViewedProducts.userId, userId))
+      .orderBy(desc(recentlyViewedProducts.viewedAt))
+      .limit(limit);
+    
+    return items.map(item => ({
+      ...item.recently_viewed_products,
+      product: item.products
+    }));
+  }
+
+  async trackRecentlyViewedProduct(recentlyViewed: InsertRecentlyViewedProduct): Promise<void> {
+    // Use ON CONFLICT to update the viewedAt timestamp if the user-product pair already exists
+    await db
+      .insert(recentlyViewedProducts)
+      .values(recentlyViewed)
+      .onConflictDoUpdate({
+        target: [recentlyViewedProducts.userId, recentlyViewedProducts.productId],
+        set: {
+          viewedAt: new Date()
+        }
+      });
   }
 }
 

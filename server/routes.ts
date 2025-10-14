@@ -10,6 +10,7 @@ import {
   insertCartItemWithConfigSchema,
   insertNewsletterSchema,
   insertWishlistItemSchema,
+  insertRecentlyViewedProductSchema,
   ledStripConfigSchema,
   products,
   orderItems
@@ -724,6 +725,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error checking wishlist:", error);
       res.status(500).json({ message: "Failed to check wishlist" });
+    }
+  });
+
+  // Recently Viewed Products
+  app.get('/api/recently-viewed', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const recentlyViewed = await storage.getRecentlyViewedProducts(userId, limit);
+      
+      // Hide prices for non-authenticated users (though this endpoint requires auth)
+      res.json(recentlyViewed);
+    } catch (error) {
+      console.error("Error fetching recently viewed:", error);
+      res.status(500).json({ message: "Failed to fetch recently viewed products" });
+    }
+  });
+
+  app.post('/api/recently-viewed', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const recentlyViewedData = insertRecentlyViewedProductSchema.parse({
+        ...req.body,
+        userId
+      });
+      await storage.trackRecentlyViewedProduct(recentlyViewedData);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error tracking recently viewed:", error);
+      res.status(500).json({ message: "Failed to track recently viewed product" });
     }
   });
 
