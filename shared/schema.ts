@@ -138,6 +138,17 @@ export const wishlistItems = pgTable("wishlist_items", {
   uniqueUserProduct: unique("wishlist_user_product_unique").on(table.userId, table.productId),
 }));
 
+export const recentlyViewedProducts = pgTable("recently_viewed_products", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  productId: uuid("product_id").references(() => products.id).notNull(),
+  viewedAt: timestamp("viewed_at").defaultNow().notNull(),
+}, (table) => ({
+  idxRecentlyViewedUser: index("idx_recently_viewed_user").on(table.userId),
+  idxRecentlyViewedUserTime: index("idx_recently_viewed_user_time").on(table.userId, table.viewedAt),
+  uniqueUserProduct: unique("recently_viewed_user_product_unique").on(table.userId, table.productId),
+}));
+
 // Relations
 export const productsRelations = relations(products, ({ one, many }) => ({
   category: one(categories, {
@@ -155,6 +166,7 @@ export const productsRelations = relations(products, ({ one, many }) => ({
   orderItems: many(orderItems),
   cartItems: many(cartItems),
   wishlistItems: many(wishlistItems),
+  recentlyViewedProducts: many(recentlyViewedProducts),
 }));
 
 export const categoriesRelations = relations(categories, ({ many }) => ({
@@ -202,10 +214,22 @@ export const wishlistItemsRelations = relations(wishlistItems, ({ one }) => ({
   }),
 }));
 
+export const recentlyViewedProductsRelations = relations(recentlyViewedProducts, ({ one }) => ({
+  user: one(users, {
+    fields: [recentlyViewedProducts.userId],
+    references: [users.id],
+  }),
+  product: one(products, {
+    fields: [recentlyViewedProducts.productId],
+    references: [products.id],
+  }),
+}));
+
 export const usersRelations = relations(users, ({ many }) => ({
   orders: many(orders),
   cartItems: many(cartItems),
   wishlistItems: many(wishlistItems),
+  recentlyViewedProducts: many(recentlyViewedProducts),
 }));
 
 // Zod schemas
@@ -263,6 +287,11 @@ export const insertCartItemSchema = createInsertSchema(cartItems).omit({
 export const insertWishlistItemSchema = createInsertSchema(wishlistItems).omit({
   id: true,
   createdAt: true,
+});
+
+export const insertRecentlyViewedProductSchema = createInsertSchema(recentlyViewedProducts).omit({
+  id: true,
+  viewedAt: true,
 });
 
 // LED Strip product attributes schema
@@ -349,6 +378,8 @@ export type Newsletter = typeof newsletters.$inferSelect;
 export type InsertNewsletter = z.infer<typeof insertNewsletterSchema>;
 export type WishlistItem = typeof wishlistItems.$inferSelect;
 export type InsertWishlistItem = z.infer<typeof insertWishlistItemSchema>;
+export type RecentlyViewedProduct = typeof recentlyViewedProducts.$inferSelect;
+export type InsertRecentlyViewedProduct = z.infer<typeof insertRecentlyViewedProductSchema>;
 
 // Product-specific attribute types
 export type LedStripAttributes = z.infer<typeof ledStripAttributesSchema>;

@@ -49,6 +49,8 @@ export default function Header() {
     if (searchQuery.trim()) {
       // Navigate to products page with search query using wouter
       setLocation(`/products?search=${encodeURIComponent(searchQuery)}`);
+      // Clear the search input after navigation
+      setSearchQuery("");
     }
   };
 

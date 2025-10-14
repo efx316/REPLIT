@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
@@ -27,9 +28,24 @@ interface Product {
 }
 
 export default function Products() {
-  const [searchQuery, setSearchQuery] = useState("");
+  const [location] = useLocation();
+  
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  
+  // Read search query from URL params
+  const getSearchFromUrl = () => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('search') || '';
+  };
+  
+  const [searchQuery, setSearchQuery] = useState(() => getSearchFromUrl());
+  
+  // Update search query when URL changes
+  useEffect(() => {
+    const searchFromUrl = getSearchFromUrl();
+    setSearchQuery(searchFromUrl);
+  }, [location]);
 
   // Fetch categories
   const { data: categories = [] } = useQuery<Category[]>({
