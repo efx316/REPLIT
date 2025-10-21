@@ -49,6 +49,10 @@ export default function Header() {
     if (searchQuery.trim()) {
       // Navigate to products page with search query using wouter
       setLocation(`/products?search=${encodeURIComponent(searchQuery)}`);
+      // Dispatch custom event to notify products page of search
+      window.dispatchEvent(new CustomEvent('productsearch', { 
+        detail: { search: searchQuery.trim() } 
+      }));
       // Clear the search input after navigation
       setSearchQuery("");
     }

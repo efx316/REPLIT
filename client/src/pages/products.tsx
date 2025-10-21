@@ -43,8 +43,29 @@ export default function Products() {
   
   // Update search query when URL changes
   useEffect(() => {
-    const searchFromUrl = getSearchFromUrl();
-    setSearchQuery(searchFromUrl);
+    const handleUrlChange = () => {
+      const searchFromUrl = getSearchFromUrl();
+      setSearchQuery(searchFromUrl);
+    };
+    
+    // Listen for custom search event from header
+    const handleProductSearch = () => {
+      handleUrlChange();
+    };
+    
+    // Initial call on mount or location change
+    handleUrlChange();
+    
+    // Listen for popstate events (browser back/forward)
+    window.addEventListener('popstate', handleUrlChange);
+    
+    // Listen for custom product search event from header
+    window.addEventListener('productsearch', handleProductSearch);
+    
+    return () => {
+      window.removeEventListener('popstate', handleUrlChange);
+      window.removeEventListener('productsearch', handleProductSearch);
+    };
   }, [location]);
 
   // Fetch categories
