@@ -879,61 +879,102 @@ function ProductForm({ categories, onClose, onSuccess, product = null }: Product
           {/* Downloads Section */}
           <div>
             <Label>Downloads & Documentation</Label>
-            <div className="space-y-2">
+            <div className="space-y-3">
               {formData.downloads.map((download, index) => (
-                <div key={index} className="grid grid-cols-3 gap-2">
-                  <Input
-                    value={download.title}
-                    onChange={(e) => {
-                      const newDownloads = [...formData.downloads];
-                      newDownloads[index] = { ...download, title: e.target.value };
-                      setFormData(prev => ({ ...prev, downloads: newDownloads }));
-                    }}
-                    placeholder="Document title"
-                    data-testid={`download-title-${index}`}
-                  />
-                  <Input
-                    value={download.url}
-                    onChange={(e) => {
-                      const newDownloads = [...formData.downloads];
-                      newDownloads[index] = { ...download, url: e.target.value };
-                      setFormData(prev => ({ ...prev, downloads: newDownloads }));
-                    }}
-                    placeholder="Download URL"
-                    data-testid={`download-url-${index}`}
-                  />
-                  <div className="flex gap-2">
-                    <Select
-                      value={download.type}
-                      onValueChange={(value) => {
+                <div key={index} className="space-y-2">
+                  <div className="grid grid-cols-1 gap-2">
+                    <Input
+                      value={download.title}
+                      onChange={(e) => {
                         const newDownloads = [...formData.downloads];
-                        newDownloads[index] = { ...download, type: value };
+                        newDownloads[index] = { ...download, title: e.target.value };
                         setFormData(prev => ({ ...prev, downloads: newDownloads }));
                       }}
-                    >
-                      <SelectTrigger data-testid={`download-type-${index}`}>
-                        <SelectValue placeholder="Type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="datasheet">Datasheet</SelectItem>
-                        <SelectItem value="installation_guide">Installation Guide</SelectItem>
-                        <SelectItem value="warranty">Warranty</SelectItem>
-                        <SelectItem value="manual">Manual</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        const newDownloads = formData.downloads.filter((_, i) => i !== index);
-                        setFormData(prev => ({ ...prev, downloads: newDownloads }));
-                      }}
-                      data-testid={`remove-download-${index}`}
-                    >
-                      Remove
-                    </Button>
+                      placeholder="Document title"
+                      data-testid={`download-title-${index}`}
+                    />
+                    <div className="flex gap-2">
+                      <Input
+                        value={download.url}
+                        onChange={(e) => {
+                          const newDownloads = [...formData.downloads];
+                          newDownloads[index] = { ...download, url: e.target.value };
+                          setFormData(prev => ({ ...prev, downloads: newDownloads }));
+                        }}
+                        placeholder="Download URL or /objects/..."
+                        data-testid={`download-url-${index}`}
+                      />
+                      <ObjectUploader
+                        maxNumberOfFiles={1}
+                        maxFileSize={52428800}
+                        onGetUploadParameters={async () => {
+                          const response = await fetch('/api/objects/upload', {
+                            method: 'POST',
+                            credentials: 'include',
+                          });
+                          const data = await response.json();
+                          return {
+                            method: 'PUT' as const,
+                            url: data.uploadURL,
+                          };
+                        }}
+                        onComplete={async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+                          if (result.successful && result.successful.length > 0) {
+                            const uploadURL = result.successful[0].uploadURL;
+                            const response = await fetch('/api/product-images', {
+                              method: 'PUT',
+                              headers: { 'Content-Type': 'application/json' },
+                              credentials: 'include',
+                              body: JSON.stringify({ imageURL: uploadURL }),
+                            });
+                            const data = await response.json();
+                            const newDownloads = [...formData.downloads];
+                            newDownloads[index] = { ...download, url: data.objectPath };
+                            setFormData(prev => ({ ...prev, downloads: newDownloads }));
+                            toast({
+                              title: "Success",
+                              description: "Document uploaded successfully",
+                            });
+                          }
+                        }}
+                        buttonClassName="shrink-0"
+                      >
+                        <Upload size={16} />
+                      </ObjectUploader>
+                    </div>
+                    <div className="flex gap-2">
+                      <Select
+                        value={download.type}
+                        onValueChange={(value) => {
+                          const newDownloads = [...formData.downloads];
+                          newDownloads[index] = { ...download, type: value };
+                          setFormData(prev => ({ ...prev, downloads: newDownloads }));
+                        }}
+                      >
+                        <SelectTrigger data-testid={`download-type-${index}`}>
+                          <SelectValue placeholder="Type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="datasheet">Datasheet</SelectItem>
+                          <SelectItem value="installation_guide">Installation Guide</SelectItem>
+                          <SelectItem value="warranty">Warranty</SelectItem>
+                          <SelectItem value="manual">Manual</SelectItem>
+                          <SelectItem value="other">Other</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          const newDownloads = formData.downloads.filter((_, i) => i !== index);
+                          setFormData(prev => ({ ...prev, downloads: newDownloads }));
+                        }}
+                        data-testid={`remove-download-${index}`}
+                      >
+                        Remove
+                      </Button>
+                    </div>
                   </div>
                 </div>
               ))}
