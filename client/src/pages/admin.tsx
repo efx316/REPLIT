@@ -349,6 +349,7 @@ function ProductsTab() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [selectedProducts, setSelectedProducts] = useState<Set<string>>(new Set());
   const [showBulkEdit, setShowBulkEdit] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const { data: products = [] } = useQuery<Product[]>({
     queryKey: ["/api/products"],
@@ -358,6 +359,17 @@ function ProductsTab() {
   const { data: categories = [] } = useQuery<Category[]>({
     queryKey: ["/api/categories"],
     retry: false,
+  });
+
+  // Filter products based on search query
+  const filteredProducts = products.filter(product => {
+    if (!searchQuery.trim()) return true;
+    const query = searchQuery.toLowerCase();
+    return (
+      product.name?.toLowerCase().includes(query) ||
+      product.sku?.toLowerCase().includes(query) ||
+      product.description?.toLowerCase().includes(query)
+    );
   });
 
   const toggleProductSelection = (productId: string) => {
@@ -373,10 +385,23 @@ function ProductsTab() {
   };
 
   const toggleSelectAll = () => {
-    if (selectedProducts.size === products.length) {
-      setSelectedProducts(new Set());
+    // Check if all filtered products are currently selected
+    const allFilteredSelected = filteredProducts.every(p => selectedProducts.has(p.id));
+    
+    if (allFilteredSelected) {
+      // Deselect all filtered products
+      setSelectedProducts(prev => {
+        const newSet = new Set(prev);
+        filteredProducts.forEach(p => newSet.delete(p.id));
+        return newSet;
+      });
     } else {
-      setSelectedProducts(new Set(products.map(p => p.id)));
+      // Select all filtered products (while keeping existing selections)
+      setSelectedProducts(prev => {
+        const newSet = new Set(prev);
+        filteredProducts.forEach(p => newSet.add(p.id));
+        return newSet;
+      });
     }
   };
 
@@ -408,6 +433,19 @@ function ProductsTab() {
             Add Product
           </Button>
         </div>
+      </div>
+
+      {/* Search Bar */}
+      <div className="relative">
+        <Input
+          type="search"
+          placeholder="Search products by name, SKU, or description..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="pl-10"
+          data-testid="admin-product-search"
+        />
+        <Search className="absolute left-3 top-3 text-muted-foreground" size={16} />
       </div>
 
       {showAddForm && (
@@ -445,17 +483,17 @@ function ProductsTab() {
         />
       )}
 
-      {products.length > 0 && (
+      {filteredProducts.length > 0 && (
         <div className="flex items-center gap-2 p-3 bg-muted rounded-lg">
           <input
             type="checkbox"
-            checked={selectedProducts.size === products.length && products.length > 0}
+            checked={filteredProducts.length > 0 && filteredProducts.every(p => selectedProducts.has(p.id))}
             onChange={toggleSelectAll}
             className="w-4 h-4 cursor-pointer"
             data-testid="select-all-checkbox"
           />
           <label className="text-sm font-medium cursor-pointer" onClick={toggleSelectAll}>
-            Select All ({products.length} products)
+            Select All ({filteredProducts.length} {searchQuery ? 'filtered' : ''} products)
           </label>
           {selectedProducts.size > 0 && (
             <Button 
@@ -470,8 +508,26 @@ function ProductsTab() {
         </div>
       )}
 
+      {filteredProducts.length === 0 && products.length > 0 && (
+        <Card className="text-center py-12">
+          <CardContent>
+            <Search className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+            <h3 className="text-lg font-semibold mb-2">No products found</h3>
+            <p className="text-muted-foreground mb-4">
+              No products match your search for "{searchQuery}"
+            </p>
+            <Button 
+              variant="outline" 
+              onClick={() => setSearchQuery("")}
+            >
+              Clear Search
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {products.map((product) => (
+        {filteredProducts.map((product) => (
           <Card key={product.id} className={`led-border ${selectedProducts.has(product.id) ? 'ring-2 ring-primary' : ''}`}>
             <CardContent className="p-4">
               <div className="flex justify-between items-start mb-3">
