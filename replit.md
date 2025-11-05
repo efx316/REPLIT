@@ -20,7 +20,7 @@ Preferred communication style: Simple, everyday language.
 - **Runtime**: Node.js with Express.js framework
 - **Language**: TypeScript with ES modules
 - **Database ORM**: Drizzle ORM with PostgreSQL driver (@neondatabase/serverless)
-- **Authentication**: Replit OAuth integration with session-based authentication
+- **Authentication**: Replit Auth (OIDC) - customers create accounts on-site without Replit accounts
 - **Session Storage**: PostgreSQL-backed sessions using connect-pg-simple
 - **API Design**: RESTful endpoints with comprehensive error handling
 
@@ -34,7 +34,9 @@ Preferred communication style: Simple, everyday language.
 - **Newsletter**: Email subscription management
 
 ## Authentication & Authorization
-- **Provider**: Replit OpenID Connect (OIDC) integration
+- **Provider**: Replit Auth - OpenID Connect (OIDC) integration for customer accounts
+- **Account Creation**: Customers create accounts directly on the site (no Replit account required)
+- **Login Methods**: Email/password, Google, GitHub, X (Twitter), and Apple
 - **Session Management**: Express sessions with PostgreSQL storage
 - **Security**: HTTP-only cookies, CSRF protection, secure session configuration
 - **Role-Based Access**: Admin/user role differentiation with protected routes

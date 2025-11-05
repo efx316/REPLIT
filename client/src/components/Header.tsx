@@ -70,17 +70,17 @@ export default function Header() {
         <div className="flex items-center justify-between h-16">
           {/* Logo and Company Name */}
           <Link href="/">
-            <div className="flex items-center space-x-3 hover:opacity-80 transition-opacity cursor-pointer">
-              <div className="w-12 h-12 relative overflow-hidden rounded-lg glow-effect fade-logo">
+            <div className="flex items-center space-x-2 sm:space-x-3 hover:opacity-80 transition-opacity cursor-pointer">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 relative overflow-hidden rounded-lg glow-effect fade-logo flex-shrink-0">
                 <img 
                   src="/handlogo.png" 
                   alt="Electronic FX Logo" 
                   className="w-full h-full object-cover"
                 />
               </div>
-              <div>
-                <h1 className="text-xl font-bold text-foreground">Electronic FX</h1>
-                <p className="text-xs text-muted-foreground">Professional LED Solutions</p>
+              <div className="hidden sm:block">
+                <h1 className="text-lg sm:text-xl font-bold text-foreground whitespace-nowrap">Electronic FX</h1>
+                <p className="text-xs text-muted-foreground whitespace-nowrap">Professional LED Solutions</p>
               </div>
             </div>
           </Link>
@@ -149,14 +149,14 @@ export default function Header() {
           </nav>
 
           {/* User Actions */}
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-2 sm:space-x-4">
             {/* Search */}
-            <div className="hidden sm:block relative">
+            <div className="hidden lg:block relative">
               <form onSubmit={handleSearch}>
                 <Input
                   type="search"
                   placeholder="Search products..."
-                  className="bg-muted border border-border rounded-md py-2 pl-10 pr-4 text-sm w-64"
+                  className="bg-muted border border-border rounded-md py-2 pl-10 pr-4 text-sm w-48 xl:w-64"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   data-testid="header-search-input"

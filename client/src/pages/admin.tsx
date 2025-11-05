@@ -28,7 +28,8 @@ import {
   Upload,
   FileText,
   CheckCircle,
-  AlertCircle
+  AlertCircle,
+  Search
 } from "lucide-react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import ImportTab from "@/components/ImportTab";
